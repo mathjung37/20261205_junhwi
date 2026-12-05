@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체스 놀이터</title>
+<meta name="description" content="초등학생을 위한 컴퓨터 체스. 상대 실력을 중, 중상, 상 중에서 골라요.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%23b9794a'/%3E%3Cpath d='M0 0h4v4H0zM4 4h4v4H4z' fill='%23f3d9a8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* VOICE  children's game: cheerful, tidy, easy to read
+   IDEA   a wooden toy chess set on a bright classroom table
+   PICTURE the board itself, big, in a wooden frame, with chunky friendly pieces
+   COLOUR cobalt ground, warm wood board, cream panels, coral buttons, sunflower highlights
+   TYPE   Jua (round Korean display) + Noto Sans KR
+   LAYOUT laptop: board left, controls right; phone: title, board, status, controls */
+:root{color-scheme:light;--bg:#2f5bd3;--ink:#1f1a2e;--soft:#5b5470;--card:#fff8ea;--line:#e8dcc4;--light:#f3d9a8;--dark:#b9794a;--frame:#6b3d1f;--coral:#ff6a4d;--sun:#ffd23f;--sky:#18b4ff}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3,button,.jua{font-family:Jua,"Noto Sans KR",system-ui,sans-serif;font-weight:400}
+button{color:inherit;font-size:17px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 10px;color:#fff;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 24px}
+.top h1{margin:0;font-size:clamp(36px,5vw,50px);line-height:1.05;letter-spacing:-.01em}
+.top p{margin:0 0 4px;font-size:17px}
+</style>
+<header class="top">
+  <h1>체스 놀이터</h1>
+  <p>컴퓨터와 체스 한 판! 상대 실력을 골라 도전해 봐요.</p>
+</header>
+
+<style>
+.game{max-width:1240px;margin:0 auto;padding:6px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:24px;align-items:start}
+.stage{width:min(100%,640px,max(300px,calc(100svh - 170px)));justify-self:center;display:grid;gap:10px}
+.bar{display:flex;align-items:center;gap:10px;color:#fff;min-height:38px}
+.who{font-family:Jua,sans-serif;font-size:20px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dot{width:20px;height:20px;border-radius:50%;border:3px solid #fff;flex:none}
+.dot.w{background:#fffaf0}.dot.b{background:#3a3352}
+.caps{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-left:auto;padding-left:6px}
+.caps .pc{position:static;width:28px;height:28px;margin-left:-7px}
+.adv{font-family:Jua,sans-serif;font-size:17px;margin-left:8px;background:rgba(255,255,255,.2);border-radius:10px;padding:0 8px;white-space:nowrap}
+.frame{position:relative;padding:clamp(8px,1.6vw,14px);background:linear-gradient(145deg,#8b5331,var(--frame));border-radius:18px;box-shadow:0 9px 0 #4a2812,0 20px 34px rgba(0,0,0,.28)}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:6px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sq{position:relative;display:block;border:0;margin:0;padding:0;aspect-ratio:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.sq::before{content:"";position:absolute;inset:0;pointer-events:none}
+.sq.last::before{background:rgba(255,210,63,.5)}
+.sq.sel::before{background:rgba(255,210,63,.9)}
+.sq.chk::before{background:radial-gradient(circle,#ff4d3a 0,rgba(255,77,58,.75) 42%,rgba(255,77,58,0) 72%)}
+.sq.hint::before{box-shadow:inset 0 0 0 6px var(--sky);animation:blink .8s ease-in-out infinite alternate}
+@keyframes blink{from{opacity:.45}to{opacity:1}}
+.sq.mv::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:rgba(31,26,46,.33);pointer-events:none;z-index:2}
+.sq.mv.cap::after{left:5%;top:5%;width:90%;height:90%;background:none;border:clamp(3px,.7vw,6px) solid rgba(31,26,46,.38)}
+.sq:focus-visible{outline:4px solid var(--sky);outline-offset:-4px}
+.co{position:absolute;font:13px/1 Jua,sans-serif;pointer-events:none}
+.co.f{right:4px;bottom:3px}.co.r{left:4px;top:4px}
+.sq.l .co{color:#a0663c}.sq.d .co{color:#f6e2bd}
+.pc{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.pc .s{fill:rgba(40,20,10,.22);stroke:none}
+.pc path,.pc circle,.pc rect{stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.pc.w path,.pc.w circle,.pc.w rect{fill:#fffaf0;stroke:#2a2236}
+.pc.b path,.pc.b circle,.pc.b rect{fill:#3a3352;stroke:#15121f}
+.pc path.ln{fill:none}
+.pc.w path.ln{stroke:#2a2236}.pc.b path.ln{stroke:#efe5d2}
+.pc.w circle.ey{fill:#2a2236;stroke:none}.pc.b circle.ey{fill:#efe5d2;stroke:none}
+.ov{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(20,16,34,.5);border-radius:18px}
+.ov[hidden],.card[hidden]{display:none}
+.card{background:var(--card);border-radius:18px;padding:22px 22px 20px;text-align:center;max-width:380px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.card h2{margin:0 0 6px;font-size:clamp(26px,4vw,34px);line-height:1.1}
+.card p{margin:0 0 16px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.promo button{position:relative;width:76px;height:76px;border-radius:14px;background:var(--light);border:3px solid var(--frame);cursor:pointer}
+</style>
+<main class="game">
+  <section class="stage" aria-label="체스판">
+    <div class="bar"><span class="who"><span class="dot" id="aiDot"></span><span id="aiName">컴퓨터</span></span><span class="caps" id="aiCaps"></span></div>
+    <div class="frame">
+      <div class="board" id="board" role="grid" aria-label="체스판"></div>
+      <div class="ov" id="ov" hidden>
+        <div class="card" id="promoCard" hidden>
+          <h2>폰이 변신해요!</h2>
+          <p>무엇으로 바꿀까요?</p>
+          <div class="row promo" id="promo"></div>
+          <p style="margin:14px 0 0"><button type="button" class="btn" id="promoCancel">취소</button></p>
+        </div>
+        <div class="card" id="endCard" hidden>
+          <h2 id="endTitle"></h2>
+          <p id="endSub"></p>
+          <div class="row"><button type="button" class="btn go" id="endNew">새 게임</button><button type="button" class="btn" id="endUndo">한 수 무르기</button><button type="button" class="btn" id="endLook">판 보기</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="bar"><span class="who"><span class="dot" id="meDot"></span>나</span><span class="caps" id="meCaps"></span></div>
+  </section>
+
+<style>
+.panel{display:grid;gap:14px}
+.box{background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:0 6px 0 rgba(0,0,0,.14)}
+.say{margin:0;font-family:Jua,sans-serif;font-size:25px;line-height:1.25}
+.say.think::after{content:"";animation:dots 1.2s steps(4,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.sub{margin:4px 0 0;color:var(--soft);min-height:1.55em}
+.lbl{margin:0 0 8px;font-size:19px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{min-height:56px;padding:6px 4px;border-radius:14px;border:3px solid var(--line);background:#fff;cursor:pointer;font-size:22px;line-height:1.1}
+.opt small{display:block;margin-top:3px;font:13px/1.2 "Noto Sans KR",sans-serif;color:var(--soft)}
+.opt[aria-pressed=true]{background:var(--sun);border-color:#dba400}
+.opt[aria-pressed=true] small{color:var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btn{min-height:52px;padding:6px 14px;border-radius:14px;border:3px solid var(--line);background:#fff;cursor:pointer;font-size:19px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.1);white-space:nowrap}
+.btn.go{background:var(--coral);border-color:#e4502f;color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:active:not(:disabled),.opt:active{transform:translateY(2px)}
+.btn:focus-visible,.opt:focus-visible,.tog input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.note{margin:8px 0 0;font-size:14px;color:var(--soft)}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--coral)}
+.moves{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:2px 12px;max-height:190px;overflow-y:auto;font-variant-numeric:tabular-nums}
+.moves .n{color:var(--soft)}
+.moves .e{grid-column:1/-1;color:var(--soft)}
+@media (max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.stage{width:min(100%,640px)}}
+@media (max-width:820px) and (min-width:600px){.panel{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .wide{grid-column:1/-1}}
+@media (max-width:420px){.say{font-size:22px}.btn{font-size:17px;padding:6px 8px}.opt{font-size:20px}}
+</style>
+  <aside class="panel">
+    <div class="box wide" aria-live="polite">
+      <p class="say" id="say">내 차례예요</p>
+      <p class="sub" id="sub">움직일 말을 누르고, 갈 칸을 눌러요.</p>
+    </div>
+    <div class="box wide">
+      <h2 class="lbl">상대 실력</h2>
+      <div class="seg" id="levels">
+        <button type="button" class="opt" data-lv="mid" aria-pressed="false">중<small>가끔 실수해요</small></button>
+        <button type="button" class="opt" data-lv="upper" aria-pressed="true">중상<small>3수 앞을 봐요</small></button>
+        <button type="button" class="opt" data-lv="top" aria-pressed="false">상<small>깊이 생각해요</small></button>
+      </div>
+    </div>
+    <div class="acts wide">
+      <button type="button" class="btn go" id="newBtn">새 게임</button>
+      <button type="button" class="btn" id="undoBtn">무르기</button>
+      <button type="button" class="btn" id="hintBtn">힌트</button>
+    </div>
+    <div class="box">
+      <h2 class="lbl">내 말 색깔</h2>
+      <div class="seg two" id="colors">
+        <button type="button" class="opt" data-c="0" aria-pressed="true">흰색<small>내가 먼저</small></button>
+        <button type="button" class="opt" data-c="1" aria-pressed="false">검은색<small>컴퓨터가 먼저</small></button>
+      </div>
+      <p class="note" id="colorNote" hidden>새 게임을 누르면 바뀌어요.</p>
+      <label class="tog"><input type="checkbox" id="showMoves" checked> 갈 수 있는 칸 보여 주기</label>
+    </div>
+    <div class="box">
+      <h2 class="lbl">기보 (둔 수 기록)</h2>
+      <div class="moves" id="moves"><span class="e">아직 둔 수가 없어요.</span></div>
+    </div>
+  </aside>
+</main>
+
+<style>
+.learn{background:var(--card);padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.learn h2{margin:0;font-size:clamp(30px,4vw,40px);line-height:1.1}
+.learn .lead{margin:6px 0 0;color:var(--soft);font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.pcard{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;background:#fff;border:3px solid var(--line);border-radius:18px;padding:14px}
+.pcard h3{margin:0;font-size:25px;line-height:1.1}
+.pcard .pt{display:inline-block;margin:4px 0 2px;padding:0 8px;border-radius:8px;background:var(--sun);font-size:14px;font-weight:700}
+.pcard p{margin:2px 0 0;font-size:15px}
+.mini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:104px;border:4px solid var(--frame);border-radius:8px;overflow:hidden}
+.mini i{position:relative;display:block;aspect-ratio:1}
+.mini i.l{background:var(--light)}.mini i.d{background:var(--dark)}
+.mini i.t::after{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--coral)}
+.mini i.x::after{content:"";position:absolute;inset:12%;border-radius:50%;border:3px solid var(--coral)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin-top:28px;padding-top:24px;border-top:3px dashed var(--line)}
+.rules h3{margin:0 0 2px;font-size:21px}
+.rules p{margin:0;font-size:15px;color:var(--soft)}
+@media (max-width:980px){.cards,.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.cards,.rules{grid-template-columns:minmax(0,1fr)}}
+.foot{padding:18px max(4vw,16px) 28px;color:#fff;font-size:15px}
+.foot p{max-width:1240px;margin:0 auto}
+</style>
+<section class="learn">
+  <div class="in">
+    <h2>말 움직이는 법</h2>
+    <p class="lead">주황색 점이 그 말이 갈 수 있는 칸이에요. 점수는 말의 힘을 숫자로 나타낸 거예요.</p>
+    <div class="cards">
+      <div class="pcard"><div class="mini" data-p="6"></div><div><h3>킹</h3><span class="pt">점수 없음 · 가장 소중해요</span><p>모든 방향으로 딱 한 칸씩 움직여요. 킹을 지키지 못하면 져요.</p></div></div>
+      <div class="pcard"><div class="mini" data-p="5"></div><div><h3>퀸</h3><span class="pt">9점</span><p>가로, 세로, 대각선으로 원하는 만큼 쭉 가요. 가장 힘이 센 말이에요.</p></div></div>
+      <div class="pcard"><div class="mini" data-p="4"></div><div><h3>룩</h3><span class="pt">5점</span><p>가로와 세로로 원하는 만큼 가요. 성처럼 생겼어요.</p></div></div>
+      <div class="pcard"><div class="mini" data-p="3"></div><div><h3>비숍</h3><span class="pt">3점</span><p>대각선으로 원하는 만큼 가요. 처음 칸과 같은 색 칸만 다녀요.</p></div></div>
+      <div class="pcard"><div class="mini" data-p="2"></div><div><h3>나이트</h3><span class="pt">3점</span><p>L자 모양으로 뛰어요. 다른 말을 뛰어넘을 수 있는 유일한 말이에요.</p></div></div>
+      <div class="pcard"><div class="mini" data-p="1"></div><div><h3>폰</h3><span class="pt">1점</span><p>앞으로 한 칸 가요(처음엔 두 칸도 돼요). 잡을 때만 대각선 앞(동그라미)으로 가요.</p></div></div>
+    </div>
+    <div class="rules">
+      <div><h3>체크</h3><p>킹이 공격받고 있는 상태예요. 킹을 피하거나, 막거나, 공격하는 말을 잡아야 해요.</p></div>
+      <div><h3>체크메이트</h3><p>체크를 어떤 방법으로도 풀 수 없으면 게임 끝! 체크메이트를 한 쪽이 이겨요.</p></div>
+      <div><h3>스테일메이트</h3><p>체크는 아닌데 움직일 수 있는 수가 하나도 없으면 비겨요.</p></div>
+      <div><h3>캐슬링</h3><p>킹과 룩이 한 번도 안 움직였고 사이가 비어 있으면, 킹을 룩 쪽으로 두 칸 옮겨요. 룩은 킹 옆으로 넘어와요.</p></div>
+      <div><h3>앙파상</h3><p>상대 폰이 두 칸 전진해 내 폰 바로 옆에 서면, 바로 다음 차례에 한 칸 뒤 자리로 대각선 이동해 잡을 수 있어요.</p></div>
+      <div><h3>프로모션</h3><p>폰이 맨 끝 줄에 닿으면 퀸, 룩, 비숍, 나이트 중 하나로 변신해요.</p></div>
+    </div>
+  </div>
+</section>
+<footer class="foot"><p>이 체스는 인터넷 AI를 쓰지 않아요. 브라우저 안에서 컴퓨터가 직접 수를 계산하기 때문에 API 키 없이 바로 할 수 있어요.</p></footer>
+<noscript><p style="color:#fff;padding:16px">자바스크립트를 켜야 체스를 둘 수 있어요.</p></noscript>
+
+<script id="engine">
+/* 체스 엔진: 규칙(합법 수 생성) + 컴퓨터 탐색. 브라우저, Web Worker, Node 어디서나 동작 */
+var ChessEngine = (function () {
+  'use strict';
+  var P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6, BLK = 8;
+  var NOFF = [33, 31, 18, 14, -33, -31, -18, -14];
+  var KOFF = [1, -1, 16, -16, 17, 15, -17, -15];
+  var BDIR = [17, 15, -17, -15];
+  var RDIR = [1, -1, 16, -16];
+  var VAL = [0, 100, 320, 330, 500, 900, 0];
+  var F_CAP = 1, F_EP = 2, F_CASTLE = 4, F_DOUBLE = 8, F_PROMO = 16;
+  var START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  var MATE = 100000, INF = 1000000;
+
+  function sqName(s) { return 'abcdefgh'[s & 7] + ((s >> 4) + 1); }
+  function sqFromName(n) { return (n.charCodeAt(0) - 97) + (parseInt(n[1], 10) - 1) * 16; }
+
+  // 위치 해시(반복 판정용)
+  var seed = 20261205;
+  function rnd32() {
+    seed = (seed * 16807) % 2147483647; var a = seed;
+    seed = (seed * 16807) % 2147483647;
+    return (a ^ (seed << 15)) | 0;
+  }
+  var ZP = [], ZC = new Int32Array(16), ZE = new Int32Array(128), ZT = rnd32();
+  for (var zp = 0; zp < 16; zp++) { ZP[zp] = new Int32Array(128); for (var zs = 0; zs < 128; zs++) ZP[zp][zs] = rnd32(); }
+  for (var zc = 0; zc < 16; zc++) ZC[zc] = rnd32();
+  for (var ze = 0; ze < 128; ze++) ZE[ze] = rnd32();
+
+  var CMASK = new Int32Array(128); CMASK.fill(15);
+  CMASK[0] = 13; CMASK[7] = 14; CMASK[4] = 12; CMASK[112] = 7; CMASK[119] = 11; CMASK[116] = 3;
+
+  // 말 위치 점수표 (8행 = 위쪽부터, 백 기준)
+  var PST = [null,
+    [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+    [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20]
+  ];
+  var KMG = [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20];
+  var KEG = [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50];
+  function pidx(s, white) { var r = s >> 4, f = s & 7; return white ? (7 - r) * 8 + f : r * 8 + f; }
+  function cdist(s) { var r = s >> 4, f = s & 7; return Math.max(3 - r, r - 4) + Math.max(3 - f, f - 4); }
+
+  function Pos() {
+    this.b = new Int8Array(128);
+    this.turn = 0; this.castle = 0; this.ep = -1; this.half = 0; this.full = 1;
+    this.kings = [4, 116]; this.hash = 0;
+    this.sm = []; this.si = []; this.hh = [];
+  }
+
+  Pos.prototype.load = function (fen) {
+    var parts = fen.trim().split(/\s+/), rows = parts[0].split('/');
+    this.b.fill(0);
+    for (var r = 0; r < 8; r++) {
+      var rank = 7 - r, f = 0, row = rows[r];
+      for (var i = 0; i < row.length; i++) {
+        var c = row[i];
+        if (c >= '1' && c <= '8') { f += +c; continue; }
+        var t = 'pnbrqk'.indexOf(c.toLowerCase()) + 1;
+        var p = t | (c === c.toLowerCase() ? BLK : 0), s = rank * 16 + f;
+        this.b[s] = p;
+        if (t === K) this.kings[p & BLK ? 1 : 0] = s;
+        f++;
+      }
+    }
+    this.turn = parts[1] === 'b' ? 1 : 0;
+    var cs = parts[2] || '-'; this.castle = 0;
+    if (cs.indexOf('K') >= 0) this.castle |= 1;
+    if (cs.indexOf('Q') >= 0) this.castle |= 2;
+    if (cs.indexOf('k') >= 0) this.castle |= 4;
+    if (cs.indexOf('q') >= 0) this.castle |= 8;
+    this.ep = parts[3] && parts[3] !== '-' ? sqFromName(parts[3]) : -1;
+    this.half = parseInt(parts[4] || '0', 10); this.full = parseInt(parts[5] || '1', 10);
+    this.sm = []; this.si = []; this.hh = [];
+    this.hash = this.computeHash();
+    return this;
+  };
+
+  Pos.prototype.computeHash = function () {
+    var h = 0;
+    for (var s = 0; s < 120; s++) { if (s & 0x88) { s += 7; continue; } if (this.b[s]) h ^= ZP[this.b[s]][s]; }
+    if (this.turn) h ^= ZT;
+    h ^= ZC[this.castle];
+    if (this.ep >= 0) h ^= ZE[this.ep];
+    return h;
+  };
+
+  Pos.prototype.fen = function () {
+    var out = '';
+    for (var r = 7; r >= 0; r--) {
+      var empty = 0;
+      for (var f = 0; f < 8; f++) {
+        var p = this.b[r * 16 + f];
+        if (!p) { empty++; continue; }
+        if (empty) { out += empty; empty = 0; }
+        var c = 'pnbrqk'[(p & 7) - 1]; out += p & BLK ? c : c.toUpperCase();
+      }
+      if (empty) out += empty;
+      if (r) out += '/';
+    }
+    var cs = (this.castle & 1 ? 'K' : '') + (this.castle & 2 ? 'Q' : '') + (this.castle & 4 ? 'k' : '') + (this.castle & 8 ? 'q' : '');
+    return out + ' ' + (this.turn ? 'b' : 'w') + ' ' + (cs || '-') + ' ' + (this.ep >= 0 ? sqName(this.ep) : '-') + ' ' + this.half + ' ' + this.full;
+  };
+
+  Pos.prototype.attacked = function (s, by) {
+    var b = this.b, col = by ? BLK : 0, x, i, d, t;
+    if (by === 0) {
+      x = s - 15; if (!(x & 0x88) && b[x] === P) return true;
+      x = s - 17; if (!(x & 0x88) && b[x] === P) return true;
+    } else {
+      x = s + 15; if (!(x & 0x88) && b[x] === (P | BLK)) return true;
+      x = s + 17; if (!(x & 0x88) && b[x] === (P | BLK)) return true;
+    }
+    for (i = 0; i < 8; i++) { x = s + NOFF[i]; if (!(x & 0x88) && b[x] === (N | col)) return true; }
+    for (i = 0; i < 8; i++) { x = s + KOFF[i]; if (!(x & 0x88) && b[x] === (K | col)) return true; }
+    for (i = 0; i < 4; i++) {
+      d = BDIR[i]; x = s + d;
+      while (!(x & 0x88)) { t = b[x]; if (t) { if (t === (B | col) || t === (Q | col)) return true; break; } x += d; }
+    }
+    for (i = 0; i < 4; i++) {
+      d = RDIR[i]; x = s + d;
+      while (!(x & 0x88)) { t = b[x]; if (t) { if (t === (R | col) || t === (Q | col)) return true; break; } x += d; }
+    }
+    return false;
+  };
+
+  Pos.prototype.inCheck = function (side) { return this.attacked(this.kings[side], side ^ 1); };
+
+  function addPromos(out, s, x, f) {
+    var base = s | (x << 7), fl = (f | F_PROMO) << 17;
+    out.push(base | (Q << 14) | fl, base | (N << 14) | fl, base | (R << 14) | fl, base | (B << 14) | fl);
+  }
+
+  // 의사 합법 수 (자기 킹이 공격받는지 여부는 나중에 확인)
+  Pos.prototype.gen = function (caps) {
+    var out = [], b = this.b, us = this.turn, col = us ? BLK : 0, s, p, t, x, q, i, k, d, dirs;
+    for (s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      p = b[s]; if (!p || (p & BLK) !== col) continue;
+      t = p & 7;
+      if (t === P) {
+        var fwd = us ? -16 : 16, startRank = us ? 6 : 1, promoRank = us ? 0 : 7;
+        x = s + fwd;
+        if (!(x & 0x88) && !b[x]) {
+          if ((x >> 4) === promoRank) addPromos(out, s, x, 0);
+          else if (!caps) {
+            out.push(s | (x << 7));
+            if ((s >> 4) === startRank && !b[x + fwd]) out.push(s | ((x + fwd) << 7) | (F_DOUBLE << 17));
+          }
+        }
+        for (k = 0; k < 2; k++) {
+          x = s + fwd + (k ? 1 : -1);
+          if (x & 0x88) continue;
+          q = b[x];
+          if (q && (q & BLK) !== col) {
+            if ((x >> 4) === promoRank) addPromos(out, s, x, F_CAP);
+            else out.push(s | (x << 7) | (F_CAP << 17));
+          } else if (!q && x === this.ep) out.push(s | (x << 7) | ((F_CAP | F_EP) << 17));
+        }
+      } else if (t === N || t === K) {
+        dirs = t === N ? NOFF : KOFF;
+        for (i = 0; i < 8; i++) {
+          x = s + dirs[i]; if (x & 0x88) continue;
+          q = b[x];
+          if (!q) { if (!caps) out.push(s | (x << 7)); }
+          else if ((q & BLK) !== col) out.push(s | (x << 7) | (F_CAP << 17));
+        }
+        if (t === K && !caps) {
+          var them = us ^ 1;
+          if (us === 0 && s === 4) {
+            if ((this.castle & 1) && !b[5] && !b[6] && b[7] === R && !this.attacked(4, them) && !this.attacked(5, them) && !this.attacked(6, them)) out.push(4 | (6 << 7) | (F_CASTLE << 17));
+            if ((this.castle & 2) && !b[3] && !b[2] && !b[1] && b[0] === R && !this.attacked(4, them) && !this.attacked(3, them) && !this.attacked(2, them)) out.push(4 | (2 << 7) | (F_CASTLE << 17));
+          } else if (us === 1 && s === 116) {
+            if ((this.castle & 4) && !b[117] && !b[118] && b[119] === (R | BLK) && !this.attacked(116, them) && !this.attacked(117, them) && !this.attacked(118, them)) out.push(116 | (118 << 7) | (F_CASTLE << 17));
+            if ((this.castle & 8) && !b[115] && !b[114] && !b[113] && b[112] === (R | BLK) && !this.attacked(116, them) && !this.attacked(115, them) && !this.attacked(114, them)) out.push(116 | (114 << 7) | (F_CASTLE << 17));
+          }
+        }
+      } else {
+        dirs = t === B ? BDIR : t === R ? RDIR : KOFF;
+        for (i = 0; i < dirs.length; i++) {
+          d = dirs[i]; x = s + d;
+          while (!(x & 0x88)) {
+            q = b[x];
+            if (!q) { if (!caps) out.push(s | (x << 7)); }
+            else { if ((q & BLK) !== col) out.push(s | (x << 7) | (F_CAP << 17)); break; }
+            x += d;
+          }
+        }
+      }
+    }
+    return out;
+  };
+
+  Pos.prototype.make = function (m) {
+    var from = m & 127, to = (m >> 7) & 127, promo = (m >> 14) & 7, fl = m >>> 17;
+    var b = this.b, p = b[from], us = this.turn, h = this.hash;
+    var capSq = (fl & F_EP) ? to + (us ? 16 : -16) : to, cap = b[capSq];
+    this.sm.push(m);
+    this.si.push(cap | (this.castle << 4) | ((this.ep < 0 ? 255 : this.ep) << 8) | (Math.min(this.half, 32000) << 16));
+    this.hh.push(h);
+    if (cap) { h ^= ZP[cap][capSq]; b[capSq] = 0; }
+    h ^= ZP[p][from]; b[from] = 0;
+    var np = promo ? (promo | (p & BLK)) : p;
+    b[to] = np; h ^= ZP[np][to];
+    if (fl & F_CASTLE) {
+      var rf = to > from ? from + 3 : from - 4, rt = to > from ? from + 1 : from - 1, rk = b[rf];
+      b[rf] = 0; b[rt] = rk; h ^= ZP[rk][rf] ^ ZP[rk][rt];
+    }
+    if ((p & 7) === K) this.kings[us] = to;
+    h ^= ZC[this.castle]; this.castle &= CMASK[from] & CMASK[to]; h ^= ZC[this.castle];
+    if (this.ep >= 0) h ^= ZE[this.ep];
+    this.ep = -1;
+    if (fl & F_DOUBLE) {
+      var enemyPawn = P | (us ? 0 : BLK);
+      if ((!((to - 1) & 0x88) && b[to - 1] === enemyPawn) || (!((to + 1) & 0x88) && b[to + 1] === enemyPawn)) {
+        this.ep = from + (us ? -16 : 16); h ^= ZE[this.ep];
+      }
+    }
+    this.half = (cap || (p & 7) === P) ? 0 : this.half + 1;
+    if (us) this.full++;
+    this.turn ^= 1; h ^= ZT;
+    this.hash = h;
+  };
+
+  Pos.prototype.unmake = function () {
+    var m = this.sm.pop(), info = this.si.pop();
+    this.hash = this.hh.pop();
+    var from = m & 127, to = (m >> 7) & 127, promo = (m >> 14) & 7, fl = m >>> 17;
+    this.turn ^= 1;
+    var us = this.turn, b = this.b, p = b[to], cap = info & 15, ep = (info >> 8) & 255;
+    if (promo) p = P | (us ? BLK : 0);
+    b[from] = p; b[to] = 0;
+    if (fl & F_EP) b[to + (us ? 16 : -16)] = cap; else b[to] = cap;
+    if (fl & F_CASTLE) {
+      if (to > from) { b[from + 3] = b[from + 1]; b[from + 1] = 0; }
+      else { b[from - 4] = b[from - 1]; b[from - 1] = 0; }
+    }
+    if ((p & 7) === K) this.kings[us] = from;
+    this.castle = (info >> 4) & 15; this.ep = ep === 255 ? -1 : ep; this.half = info >>> 16;
+    if (us) this.full--;
+  };
+
+  Pos.prototype.legal = function () {
+    var ps = this.gen(false), out = [], us = this.turn;
+    for (var i = 0; i < ps.length; i++) {
+      this.make(ps[i]);
+      if (!this.attacked(this.kings[us], us ^ 1)) out.push(ps[i]);
+      this.unmake();
+    }
+    return out;
+  };
+
+  function uci(m) {
+    var promo = (m >> 14) & 7;
+    return sqName(m & 127) + sqName((m >> 7) & 127) + (promo ? 'pnbrqk'[promo - 1] : '');
+  }
+
+  Pos.prototype.findUci = function (u) {
+    var ms = this.legal();
+    for (var i = 0; i < ms.length; i++) if (uci(ms[i]) === u) return ms[i];
+    return 0;
+  };
+  Pos.prototype.moveUci = function (u) { var m = this.findUci(u); if (m) this.make(m); return m; };
+
+  Pos.prototype.san = function (m) {
+    var from = m & 127, to = (m >> 7) & 127, promo = (m >> 14) & 7, fl = m >>> 17;
+    var t = this.b[from] & 7, s;
+    if (fl & F_CASTLE) s = to > from ? 'O-O' : 'O-O-O';
+    else if (t === P) {
+      s = (fl & F_CAP ? 'abcdefgh'[from & 7] + 'x' : '') + sqName(to) + (promo ? '=' + 'PNBRQK'[promo - 1] : '');
+    } else {
+      s = 'PNBRQK'[t - 1];
+      var ms = this.legal(), amb = false, sameFile = false, sameRank = false;
+      for (var i = 0; i < ms.length; i++) {
+        var f2 = ms[i] & 127, t2 = (ms[i] >> 7) & 127;
+        if (t2 === to && f2 !== from && (this.b[f2] & 7) === t) {
+          amb = true;
+          if ((f2 & 7) === (from & 7)) sameFile = true;
+          if ((f2 >> 4) === (from >> 4)) sameRank = true;
+        }
+      }
+      if (amb) s += !sameFile ? 'abcdefgh'[from & 7] : !sameRank ? String((from >> 4) + 1) : sqName(from);
+      s += (fl & F_CAP ? 'x' : '') + sqName(to);
+    }
+    this.make(m);
+    if (this.inCheck(this.turn)) s += this.legal().length ? '+' : '#';
+    this.unmake();
+    return s;
+  };
+
+  Pos.prototype.repCount = function () {
+    var n = 1, H = this.hh;
+    for (var i = H.length - 2; i >= 0; i -= 2) if (H[i] === this.hash) n++;
+    return n;
+  };
+
+  Pos.prototype.insufficient = function () {
+    var minors = [];
+    for (var s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      var t = this.b[s] & 7;
+      if (t === P || t === R || t === Q) return false;
+      if (t === N || t === B) minors.push({ t: t, c: ((s >> 4) + (s & 7)) & 1 });
+    }
+    if (minors.length <= 1) return true;
+    for (var i = 0; i < minors.length; i++) if (minors[i].t !== B || minors[i].c !== minors[0].c) return false;
+    return true;
+  };
+
+  // 'checkmate' | 'stalemate' | 'fifty' | 'repetition' | 'material' | null
+  Pos.prototype.status = function () {
+    if (!this.legal().length) return this.inCheck(this.turn) ? 'checkmate' : 'stalemate';
+    if (this.insufficient()) return 'material';
+    if (this.repCount() >= 3) return 'repetition';
+    if (this.half >= 100) return 'fifty';
+    return null;
+  };
+
+  Pos.prototype.evaluate = function () {
+    var b = this.b, score = 0, npm = 0, mw = 0, mb = 0;
+    for (var s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      var p = b[s]; if (!p) continue;
+      var t = p & 7; if (t === K) continue;
+      var white = !(p & BLK), v = VAL[t] + PST[t][pidx(s, white)];
+      if (white) { score += v; mw += VAL[t]; } else { score -= v; mb += VAL[t]; }
+      if (t !== P) npm += VAL[t];
+    }
+    var ph = Math.min(npm, 6400) / 6400, wk = this.kings[0], bk = this.kings[1];
+    var iw = pidx(wk, true), ib = pidx(bk, false);
+    score += ph * KMG[iw] + (1 - ph) * KEG[iw];
+    score -= ph * KMG[ib] + (1 - ph) * KEG[ib];
+    var diff = mw - mb;
+    if (ph < 0.5 && Math.abs(diff) >= 300) {
+      var win = diff > 0 ? 0 : 1, lk = this.kings[win ^ 1], ok = this.kings[win];
+      var md = Math.abs((lk >> 4) - (ok >> 4)) + Math.abs((lk & 7) - (ok & 7));
+      var bonus = cdist(lk) * 10 + (14 - md) * 4;
+      score += win === 0 ? bonus : -bonus;
+    }
+    score = Math.round(score);
+    return this.turn ? -score : score;
+  };
+
+  // opts: { depth, time(ms), noise(점수 흔들기) }
+  function search(pos, opts) {
+    var start = Date.now(), limit = opts.time || 1e9, stop = false, canStop = false, nodes = 0;
+    var killers = new Int32Array(256), hist = new Int32Array(128 * 128);
+
+    function timeUp() {
+      if (canStop && (nodes & 1023) === 0 && Date.now() - start > limit) stop = true;
+      return stop;
+    }
+    function mscore(m, ply) {
+      var fl = m >>> 17, from = m & 127, to = (m >> 7) & 127;
+      if (fl & F_CAP) {
+        var victim = (fl & F_EP) ? P : (pos.b[to] & 7);
+        return 1000000 + VAL[victim] * 10 - (pos.b[from] & 7) + (fl & F_PROMO ? 5000 : 0);
+      }
+      if (fl & F_PROMO) return 900000 + ((m >> 14) & 7);
+      if (killers[ply * 2] === m) return 800000;
+      if (killers[ply * 2 + 1] === m) return 700000;
+      return hist[from * 128 + to];
+    }
+    function pick(ms, sc, i) {
+      var bi = i;
+      for (var j = i + 1; j < ms.length; j++) if (sc[j] > sc[bi]) bi = j;
+      if (bi !== i) { var tm = ms[i]; ms[i] = ms[bi]; ms[bi] = tm; var ts = sc[i]; sc[i] = sc[bi]; sc[bi] = ts; }
+      return ms[i];
+    }
+    function isRep() {
+      var h = pos.hash, H = pos.hh, n = H.length, lim = Math.max(0, n - pos.half);
+      for (var i = n - 2; i >= lim; i -= 2) if (H[i] === h) return true;
+      return false;
+    }
+    function qs(alpha, beta, ply) {
+      nodes++;
+      if (timeUp()) return 0;
+      var stand = pos.evaluate();
+      if (stand >= beta || ply > 48) return stand;
+      if (stand > alpha) alpha = stand;
+      var ms = pos.gen(true), sc = new Array(ms.length), i;
+      for (i = 0; i < ms.length; i++) sc[i] = mscore(ms[i], ply);
+      for (i = 0; i < ms.length; i++) {
+        var m = pick(ms, sc, i);
+        pos.make(m);
+        if (pos.attacked(pos.kings[pos.turn ^ 1], pos.turn)) { pos.unmake(); continue; }
+        var v = -qs(-beta, -alpha, ply + 1);
+        pos.unmake();
+        if (stop) return 0;
+        if (v > alpha) { if (v >= beta) return v; alpha = v; }
+      }
+      return alpha;
+    }
+    function ab(depth, alpha, beta, ply) {
+      if (pos.half >= 100 || isRep()) return 0;
+      var inCheck = pos.inCheck(pos.turn);
+      if (inCheck && ply < 24) depth++;
+      if (depth <= 0) return qs(alpha, beta, ply);
+      nodes++;
+      if (timeUp()) return 0;
+      var ms = pos.gen(false), sc = new Array(ms.length), i, legal = 0, best = -INF;
+      for (i = 0; i < ms.length; i++) sc[i] = mscore(ms[i], ply);
+      for (i = 0; i < ms.length; i++) {
+        var m = pick(ms, sc, i);
+        pos.make(m);
+        if (pos.attacked(pos.kings[pos.turn ^ 1], pos.turn)) { pos.unmake(); continue; }
+        legal++;
+        var v = -ab(depth - 1, -beta, -alpha, ply + 1);
+        pos.unmake();
+        if (stop) return 0;
+        if (v > best) best = v;
+        if (v > alpha) {
+          alpha = v;
+          if (v >= beta) {
+            if (!((m >>> 17) & (F_CAP | F_PROMO))) {
+              if (killers[ply * 2] !== m) { killers[ply * 2 + 1] = killers[ply * 2]; killers[ply * 2] = m; }
+              hist[(m & 127) * 128 + ((m >> 7) & 127)] += depth * depth;
+            }
+            break;
+          }
+        }
+      }
+      if (!legal) return inCheck ? -MATE + ply : 0;
+      return best;
+    }
+
+    var legalMoves = pos.legal();
+    if (!legalMoves.length) return null;
+    var root = legalMoves.map(function (m) { return { m: m, s: mscore(m, 0) }; });
+    root.sort(function (a, b) { return b.s - a.s; });
+    var exact = !!opts.noise, done = null, depthDone = 0;
+    for (var d = 1; d <= opts.depth; d++) {
+      canStop = d > 1;
+      var alpha = -INF;
+      for (var i = 0; i < root.length && !stop; i++) {
+        pos.make(root[i].m);
+        var v = exact ? -ab(d - 1, -INF, INF, 1) : -ab(d - 1, -INF, -alpha, 1);
+        pos.unmake();
+        if (stop) break;
+        root[i].s = v;
+        if (v > alpha) alpha = v;
+      }
+      if (stop) break;
+      root.sort(function (a, b) { return b.s - a.s; });
+      done = root.map(function (r) { return { m: r.m, s: r.s }; });
+      depthDone = d;
+      if (Math.abs(root[0].s) > MATE - 500) break;
+      if (Date.now() - start > limit * 0.45) break;
+    }
+    if (!done) done = root.map(function (r) { return { m: r.m, s: 0 }; });
+    var choice = done[0];
+    if (opts.noise) {
+      var bestS = -INF;
+      for (var j = 0; j < done.length; j++) {
+        var s = done[j].s;
+        if (Math.abs(s) < MATE - 500) s += Math.random() * opts.noise;
+        if (s > bestS) { bestS = s; choice = done[j]; }
+      }
+    }
+    return { uci: uci(choice.m), san: pos.san(choice.m), score: choice.s, depth: depthDone, nodes: nodes, ms: Date.now() - start };
+  }
+
+  function perft(pos, depth) {
+    if (depth === 0) return 1;
+    var ms = pos.gen(false), n = 0, us = pos.turn;
+    for (var i = 0; i < ms.length; i++) {
+      pos.make(ms[i]);
+      if (!pos.attacked(pos.kings[us], us ^ 1)) n += perft(pos, depth - 1);
+      pos.unmake();
+    }
+    return n;
+  }
+
+  return {
+    Pos: Pos, search: search, perft: perft, uci: uci, sqName: sqName, sqFromName: sqFromName, START: START,
+    P: P, N: N, B: B, R: R, Q: Q, K: K, BLK: BLK, F_CAP: F_CAP, F_EP: F_EP, F_CASTLE: F_CASTLE, F_PROMO: F_PROMO, MATE: MATE
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = ChessEngine;
+</script>
+<script>
+{
+const E = ChessEngine, $ = s => document.querySelector(s);
+const NAMES = {1:'폰',2:'나이트',3:'비숍',4:'룩',5:'퀸',6:'킹'};
+const EUL = {1:'을',2:'를',3:'을',4:'을',5:'을',6:'을'};
+const IGA = {1:'이',2:'가',3:'이',4:'이',5:'이',6:'이'};
+const RO = {1:'로',2:'로',3:'으로',4:'로',5:'로',6:'으로',7:'로',8:'로'};
+const INTO = {2:'나이트로',3:'비숍으로',4:'룩으로',5:'퀸으로'};
+const FIG = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘'};
+const PTS = [0,1,3,3,5,9,0], START_CNT = [0,8,2,2,2,1,1];
+const LEVELS = {
+  mid:   {name:'중',   depth:1, noise:150, time:3000},
+  upper: {name:'중상', depth:3, noise:40,  time:3000},
+  top:   {name:'상',   depth:7, noise:0,   time:2500}
+};
+const BASE = '<rect x="21" y="76" width="58" height="12" rx="5"/>';
+const SHAPES = {
+  1: '<path d="M38 46 Q50 40 62 46 L67 78 H33 Z"/><rect x="34" y="42" width="32" height="9" rx="4.5"/><circle cx="50" cy="28" r="13"/>' + BASE,
+  2: '<path d="M30 78 C30 66 36 58 44 52 C38 54 30 56 25 52 C20 48 21 42 27 38 L40 26 C42 18 48 14 54 15 L57 8 L62 17 C74 23 79 42 74 78 Z"/><path class="ln" d="M62 24 C70 34 71 52 67 70"/><circle class="ey" cx="45" cy="30" r="3.2"/>' + BASE,
+  3: '<path d="M40 60 H60 L68 78 H32 Z"/><path d="M50 17 C64 27 69 40 62 54 H38 C31 40 36 27 50 17 Z"/><path class="ln" d="M57 28 L47 40"/><rect x="35" y="51" width="30" height="9" rx="4.5"/><circle cx="50" cy="12" r="6"/>' + BASE,
+  4: '<path d="M33 38 H67 L70 78 H30 Z"/><path d="M27 14 H38 V22 H45 V14 H55 V22 H62 V14 H73 V36 H27 Z"/><rect x="25" y="34" width="50" height="8" rx="3"/><path class="ln" d="M39 54 H61 M44 66 H56"/>' + BASE,
+  5: '<path d="M30 78 L19 32 L29 50 L35 22 L43 46 L50 16 L57 46 L65 22 L71 50 L81 32 L70 78 Z"/><rect x="28" y="64" width="44" height="8" rx="4"/><circle cx="19" cy="30" r="5"/><circle cx="35" cy="20" r="5"/><circle cx="50" cy="13" r="6"/><circle cx="65" cy="20" r="5"/><circle cx="81" cy="30" r="5"/>' + BASE,
+  6: '<path d="M46 5 H54 V12 H61 V20 H54 V28 H46 V20 H39 V12 H46 Z"/><path d="M34 44 C29 31 42 26 50 33 C58 26 71 31 66 44 Z"/><path d="M35 50 H65 L72 78 H28 Z"/><rect x="31" y="42" width="38" height="9" rx="4.5"/>' + BASE
+};
+const pieceSVG = p => `<svg class="pc ${p & 8 ? 'b' : 'w'}" viewBox="0 0 100 100" aria-hidden="true"><ellipse class="s" cx="50" cy="90" rx="30" ry="5"/>${SHAPES[p & 7]}</svg>`;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let pos = new E.Pos().load(E.START), hist = [];
+let player = 0, nextColor = 0, level = 'upper', showMoves = true;
+let sel = -1, targets = [], hint = null, over = null, busy = null, promoCands = null;
+let pending = null, reqId = 0, worker = null;
+
+const boardEl = $('#board'), ovEl = $('#ov');
+
+function save() {
+  try { localStorage.setItem('chess-playground-v1', JSON.stringify({ moves: hist.map(h => h.uci), player, nextColor, level, showMoves })); } catch (e) {}
+}
+function applyMove(u) {
+  const m = pos.findUci(u); if (!m) return null;
+  const from = m & 127, to = (m >> 7) & 127, fl = m >>> 17, by = pos.turn;
+  const cap = fl & E.F_EP ? (E.P | (by ? 0 : E.BLK)) : pos.b[to];
+  const h = { uci: u, san: pos.san(m), by, piece: pos.b[from], cap, from, to, castle: !!(fl & E.F_CASTLE), promo: (m >> 14) & 7 };
+  pos.make(m); hist.push(h);
+  return h;
+}
+function restore() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem('chess-playground-v1') || 'null'); } catch (e) {}
+  if (!d) return;
+  if (LEVELS[d.level]) level = d.level;
+  player = d.player === 1 ? 1 : 0; nextColor = d.nextColor === 1 ? 1 : 0;
+  showMoves = d.showMoves !== false;
+  for (const u of d.moves || []) if (!applyMove(u)) break;
+  over = pos.status();
+}
+
+/* ---------- 보드 그리기 ---------- */
+const disp = s => { const r = s >> 4, f = s & 7; return player === 0 ? [7 - r, f] : [r, 7 - f]; };
+function order() {
+  const out = [];
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) out.push(player === 0 ? (7 - row) * 16 + col : row * 16 + (7 - col));
+  return out;
+}
+function render() {
+  const last = hist[hist.length - 1];
+  const chk = pos.inCheck(pos.turn) ? pos.kings[pos.turn] : -1;
+  const tmap = new Map(targets.map(m => [(m >> 7) & 127, m]));
+  boardEl.innerHTML = order().map((s, i) => {
+    const p = pos.b[s], light = ((s >> 4) + (s & 7)) % 2 === 1;
+    let cls = 'sq ' + (light ? 'l' : 'd');
+    if (last && (s === last.from || s === last.to)) cls += ' last';
+    if (s === sel) cls += ' sel';
+    if (s === chk) cls += ' chk';
+    if (hint && (s === hint.from || s === hint.to)) cls += ' hint';
+    if (showMoves && tmap.has(s)) cls += ' mv' + (p || ((tmap.get(s) >>> 17) & E.F_EP) ? ' cap' : '');
+    const label = E.sqName(s) + (p ? ' ' + (p & 8 ? '검은색 ' : '흰색 ') + NAMES[p & 7] : ' 빈칸');
+    let inner = p ? pieceSVG(p) : '';
+    if (i % 8 === 0) inner += `<span class="co r">${(s >> 4) + 1}</span>`;
+    if (i >= 56) inner += `<span class="co f">${'abcdefgh'[s & 7]}</span>`;
+    return `<button type="button" class="${cls}" data-s="${s}" aria-label="${label}">${inner}</button>`;
+  }).join('');
+}
+function slide(from, to) {
+  if (reduce) return;
+  const el = boardEl.querySelector(`[data-s="${to}"] .pc`); if (!el || !el.animate) return;
+  const a = disp(from), b = disp(to);
+  el.style.zIndex = 6;
+  el.animate([{ transform: `translate(${(a[1] - b[1]) * 100}%,${(a[0] - b[0]) * 100}%)` }, { transform: 'translate(0,0)' }],
+    { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => { el.style.zIndex = ''; };
+}
+function animate(h) {
+  if (!h) return;
+  slide(h.from, h.to);
+  if (h.castle) { const k = h.to > h.from; slide(k ? h.from + 3 : h.from - 4, k ? h.from + 1 : h.from - 1); }
+}
+
+/* ---------- 옆 패널 ---------- */
+function say(a, b, think) {
+  const s = $('#say'); s.textContent = a; s.classList.toggle('think', !!think);
+  $('#sub').textContent = b || '';
+}
+function describe(h) {
+  if (h.castle) return '컴퓨터가 캐슬링을 했어요.';
+  const t = h.piece & 7, sq = E.sqName(h.to);
+  let s = h.cap ? `컴퓨터의 ${NAMES[t]}${IGA[t]} 내 ${NAMES[h.cap & 7]}${EUL[h.cap & 7]} 잡았어요.` : `컴퓨터가 ${NAMES[t]}${EUL[t]} ${sq}${RO[+sq[1]]} 옮겼어요.`;
+  if (h.promo) s += ` 폰이 ${INTO[h.promo]} 변신했어요!`;
+  return s;
+}
+function overText() {
+  const mine = pos.turn === player;
+  switch (over) {
+    case 'checkmate': return mine ? ['체크메이트. 컴퓨터가 이겼어요', '무르기로 돌아가 보거나 새 게임으로 다시 도전해 봐요!'] : ['체크메이트! 내가 이겼어요', '컴퓨터 킹이 더 이상 도망갈 곳이 없어요. 정말 잘했어요!'];
+    case 'stalemate': return ['비겼어요 (스테일메이트)', (mine ? '내' : '컴퓨터') + ' 킹이 체크는 아니지만, 움직일 수 있는 수가 하나도 없어요.'];
+    case 'repetition': return ['비겼어요', '똑같은 모양이 세 번 나왔어요.'];
+    case 'fifty': return ['비겼어요', '50수 동안 아무도 말을 잡거나 폰을 움직이지 않았어요.'];
+    case 'material': return ['비겼어요', '양쪽 모두 체크메이트할 수 있는 말이 부족해요.'];
+  }
+  return ['', ''];
+}
+function status() {
+  if (over) { const t = overText(); return say(t[0], t[1]); }
+  if (busy === 'move') return say('컴퓨터가 생각하고 있어요', '상대 실력: ' + LEVELS[level].name, true);
+  if (busy === 'hint') return say('힌트를 찾고 있어요', '조금만 기다려 주세요.', true);
+  if (hint) return say('힌트', hint.text);
+  const last = hist[hist.length - 1], sub = last && last.by !== player ? describe(last) : '';
+  if (pos.inCheck(player)) say('체크! 킹을 지켜요', sub || '내 킹이 공격받고 있어요.');
+  else say('내 차례예요', sub || (hist.length ? '움직일 말을 누르고, 갈 칸을 눌러요.' : '움직일 말을 누르고, 갈 칸을 눌러요. 흰색이 먼저 시작해요.'));
+}
+function counts() {
+  const c = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0]];
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const p = pos.b[r * 16 + f]; if (p) c[p & 8 ? 1 : 0][p & 7]++; }
+  return c;
+}
+function side() {
+  const c = counts(), score = [0, 1].map(k => c[k].reduce((a, n, t) => a + n * PTS[t], 0));
+  const lost = k => { let h = ''; for (const t of [1, 2, 3, 4, 5]) for (let i = 0; i < START_CNT[t] - c[k][t]; i++) h += pieceSVG(t | (k ? 8 : 0)); return h; };
+  const adv = score[player] - score[player ^ 1];
+  $('#meCaps').innerHTML = lost(player ^ 1) + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
+  $('#aiCaps').innerHTML = lost(player) + (adv < 0 ? `<span class="adv">+${-adv}</span>` : '');
+  $('#aiName').textContent = '컴퓨터 (' + LEVELS[level].name + ')';
+  $('#meDot').className = 'dot ' + (player ? 'b' : 'w');
+  $('#aiDot').className = 'dot ' + (player ? 'w' : 'b');
+  let mv = '';
+  for (let i = 0; i < hist.length; i += 2) {
+    const fig = s => s.replace(/^[KQRBN]/, ch => FIG[ch]);
+    mv += `<span class="n">${i / 2 + 1}.</span><span>${fig(hist[i].san)}</span><span>${hist[i + 1] ? fig(hist[i + 1].san) : ''}</span>`;
+  }
+  const ml = $('#moves'); ml.innerHTML = mv || '<span class="e">아직 둔 수가 없어요.</span>'; ml.scrollTop = ml.scrollHeight;
+  document.querySelectorAll('#levels .opt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lv === level)));
+  document.querySelectorAll('#colors .opt').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.c === nextColor)));
+  $('#colorNote').hidden = nextColor === player;
+  $('#showMoves').checked = showMoves;
+  $('#undoBtn').disabled = !hist.some(h => h.by === player) || busy === 'hint';
+  $('#hintBtn').disabled = !!over || !!busy || pos.turn !== player;
+  status();
+}
+function refresh() { render(); side(); save(); }
+
+/* ---------- 컴퓨터 생각 (Web Worker) ---------- */
+const GLUE = '\n;self.onmessage=function(e){var d=e.data,p=new ChessEngine.Pos().load(ChessEngine.START);for(var i=0;i<d.moves.length;i++)p.moveUci(d.moves[i]);self.postMessage({id:d.id,r:ChessEngine.search(p,d.opts)});};';
+function startWorker() {
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([$('#engine').textContent + GLUE], { type: 'text/javascript' })));
+    worker.onmessage = e => done(e.data.id, e.data.r);
+    worker.onerror = e => { if (e.preventDefault) e.preventDefault(); worker = null; if (pending) runHere(pending.msg); };
+  } catch (e) { worker = null; }
+}
+function runHere(msg) {
+  setTimeout(() => { const p = new E.Pos().load(E.START); msg.moves.forEach(u => p.moveUci(u)); done(msg.id, E.search(p, msg.opts)); }, 40);
+}
+function ask(opts, kind) {
+  const msg = { id: ++reqId, moves: hist.map(h => h.uci), opts };
+  pending = { id: msg.id, kind, t0: Date.now(), msg };
+  busy = kind;
+  if (worker) worker.postMessage(msg); else runHere(msg);
+}
+function cancel() {
+  if (pending && worker) { worker.terminate(); startWorker(); }
+  pending = null; reqId++; busy = null;
+}
+function done(id, r) {
+  if (!pending || pending.id !== id) return;
+  const kind = pending.kind, wait = kind === 'move' ? Math.max(0, 700 - (Date.now() - pending.t0)) : 0;
+  pending = null;
+  setTimeout(() => {
+    if (id !== reqId) return;
+    busy = null;
+    if (kind === 'move') {
+      const h = r && applyMove(r.uci);
+      over = pos.status(); refresh(); animate(h);
+      if (over) showEnd();
+    } else if (r) {
+      const m = pos.findUci(r.uci), from = m & 127, to = (m >> 7) & 127, t = pos.b[from] & 7, sq = E.sqName(to);
+      hint = { from, to, text: (m >>> 17) & E.F_CASTLE ? '킹을 두 칸 옆으로 옮겨 캐슬링해 보세요.' : `${NAMES[t]}${EUL[t]} ${sq}${RO[+sq[1]]} 옮겨 보세요.` };
+      refresh();
+    } else refresh();
+  }, wait);
+}
+function computerTurn() {
+  const opts = Object.assign({}, LEVELS[level]);
+  if (level === 'top' && hist.length < 8) opts.noise = 12;
+  ask(opts, 'move'); side();
+}
+
+/* ---------- 내 차례 ---------- */
+function playerMove(u) {
+  sel = -1; targets = []; hint = null;
+  const h = applyMove(u);
+  over = pos.status(); refresh(); animate(h);
+  if (over) return showEnd();
+  computerTurn();
+}
+function onSquare(s) {
+  if (over || busy || promoCands || pos.turn !== player) return;
+  if (sel >= 0) {
+    const c = targets.filter(m => ((m >> 7) & 127) === s);
+    if (c.length > 1) return askPromo(c);
+    if (c.length === 1) return playerMove(E.uci(c[0]));
+  }
+  const p = pos.b[s];
+  if (p && (p & 8 ? 1 : 0) === player && sel !== s) {
+    sel = s; targets = pos.legal().filter(m => (m & 127) === s);
+    render(); status();
+    if (!targets.length) say('그 말은 지금 움직일 수 없어요', pos.inCheck(player) ? '체크를 먼저 막아야 해요!' : '다른 말을 골라 보세요.');
+  } else { sel = -1; targets = []; render(); status(); }
+}
+function askPromo(c) {
+  promoCands = c;
+  $('#promo').innerHTML = [5, 4, 3, 2].map(t => `<button type="button" data-t="${t}" aria-label="${NAMES[t]}">${pieceSVG(t | (player ? 8 : 0))}</button>`).join('');
+  $('#promoCard').hidden = false; $('#endCard').hidden = true; ovEl.hidden = false;
+}
+function closeOv() { ovEl.hidden = true; promoCands = null; }
+function showEnd() {
+  const t = overText();
+  $('#endTitle').textContent = t[0]; $('#endSub').textContent = t[1];
+  $('#endUndo').hidden = !hist.some(h => h.by === player);
+  $('#endCard').hidden = false; $('#promoCard').hidden = true; ovEl.hidden = false;
+}
+function undo() {
+  if (!hist.some(h => h.by === player)) return;
+  cancel(); closeOv(); over = null; hint = null; sel = -1; targets = [];
+  pos.unmake(); hist.pop();
+  while (hist.length && pos.turn !== player) { pos.unmake(); hist.pop(); }
+  refresh();
+  if (pos.turn !== player) computerTurn();
+}
+function newGame() {
+  cancel(); closeOv();
+  pos = new E.Pos().load(E.START); hist = []; over = null; hint = null; sel = -1; targets = [];
+  player = nextColor;
+  refresh();
+  if (pos.turn !== player) computerTurn();
+}
+
+/* ---------- 말 움직이는 법 미니 보드 ---------- */
+function miniBoards() {
+  const ray = dirs => { const t = []; for (const [dr, dc] of dirs) for (let k = 1; k <= 2; k++) t.push([2 + dr * k, 2 + dc * k]); return t; };
+  const D = [[1,1],[1,-1],[-1,1],[-1,-1]], O = [[1,0],[-1,0],[0,1],[0,-1]];
+  const M = {
+    6: { at: [2, 2], t: [...D, ...O].map(([a, b]) => [2 + a, 2 + b]) },
+    5: { at: [2, 2], t: ray([...D, ...O]) },
+    4: { at: [2, 2], t: ray(O) },
+    3: { at: [2, 2], t: ray(D) },
+    2: { at: [2, 2], t: [[0,1],[0,3],[1,0],[1,4],[3,0],[3,4],[4,1],[4,3]] },
+    1: { at: [3, 2], t: [[2, 2], [1, 2]], x: [[2, 1], [2, 3]] }
+  };
+  document.querySelectorAll('.mini').forEach(el => {
+    const m = M[el.dataset.p], has = (a, r, c) => (a || []).some(([x, y]) => x === r && y === c);
+    let h = '';
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      const cls = ((r + c) % 2 ? 'd' : 'l') + (has(m.t, r, c) ? ' t' : '') + (has(m.x, r, c) ? ' x' : '');
+      h += `<i class="${cls}">${m.at[0] === r && m.at[1] === c ? pieceSVG(+el.dataset.p) : ''}</i>`;
+    }
+    el.innerHTML = h;
+  });
+}
+
+/* ---------- 버튼 연결 ---------- */
+boardEl.addEventListener('click', e => { const b = e.target.closest('.sq'); if (b) onSquare(+b.dataset.s); });
+$('#promo').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !promoCands) return;
+  const m = promoCands.find(x => ((x >> 14) & 7) === +b.dataset.t);
+  closeOv(); if (m) playerMove(E.uci(m));
+});
+$('#promoCancel').addEventListener('click', () => { closeOv(); sel = -1; targets = []; render(); });
+$('#levels').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) { level = b.dataset.lv; side(); save(); } });
+$('#colors').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) { nextColor = +b.dataset.c; side(); save(); } });
+$('#showMoves').addEventListener('change', e => { showMoves = e.target.checked; render(); save(); });
+$('#newBtn').addEventListener('click', newGame);
+$('#undoBtn').addEventListener('click', undo);
+$('#hintBtn').addEventListener('click', () => {
+  if (over || busy || pos.turn !== player) return;
+  sel = -1; targets = []; hint = null; render();
+  ask({ depth: 4, noise: 0, time: 1200 }, 'hint'); side();
+});
+$('#endNew').addEventListener('click', newGame);
+$('#endUndo').addEventListener('click', undo);
+$('#endLook').addEventListener('click', closeOv);
+
+startWorker();
+restore();
+miniBoards();
+refresh();
+if (!over && pos.turn !== player) computerTurn();
+}
+</script>
+</body>
+</html>
