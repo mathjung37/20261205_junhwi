@@ -21,7 +21,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 h1,h2,h3,button,.jua{font-family:Jua,"Noto Sans KR",system-ui,sans-serif;font-weight:400}
-button{color:inherit;font-size:17px}
+button{color:inherit;font-size:17px;touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -48,7 +48,7 @@ button{color:inherit;font-size:17px}
 .caps .pc{position:static;width:28px;height:28px;margin-left:-7px}
 .adv{font-family:Jua,sans-serif;font-size:17px;margin-left:8px;background:rgba(255,255,255,.2);border-radius:10px;padding:0 8px;white-space:nowrap}
 .frame{position:relative;padding:clamp(8px,1.6vw,14px);background:linear-gradient(145deg,#8b5331,var(--frame));border-radius:18px;box-shadow:0 9px 0 #4a2812,0 20px 34px rgba(0,0,0,.28)}
-.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:6px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:6px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sq{position:relative;display:block;border:0;margin:0;padding:0;aspect-ratio:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sq.l{background:var(--light)}.sq.d{background:var(--dark)}
 .sq::before{content:"";position:absolute;inset:0;pointer-events:none}
@@ -59,6 +59,11 @@ button{color:inherit;font-size:17px}
 @keyframes blink{from{opacity:.45}to{opacity:1}}
 .sq.mv::after{content:"";position:absolute;left:35%;top:35%;width:30%;height:30%;border-radius:50%;background:rgba(31,26,46,.33);pointer-events:none;z-index:2}
 .sq.mv.cap::after{left:5%;top:5%;width:90%;height:90%;background:none;border:clamp(3px,.7vw,6px) solid rgba(31,26,46,.38)}
+.sq.mv.cas::after{left:5%;top:5%;width:90%;height:90%;background:none;border:clamp(4px,.8vw,7px) solid var(--sky)}
+.sq.over::before{box-shadow:inset 0 0 0 clamp(3px,.7vw,6px) #fff;background:rgba(255,255,255,.25)}
+.sq.lift .pc{opacity:.3}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;will-change:transform;filter:drop-shadow(0 8px 6px rgba(0,0,0,.3))}
+.ghost .pc{position:static;display:block}
 .sq:focus-visible{outline:4px solid var(--sky);outline-offset:-4px}
 .co{position:absolute;font:13px/1 Jua,sans-serif;pointer-events:none}
 .co.f{right:4px;bottom:3px}.co.r{left:4px;top:4px}
@@ -134,7 +139,7 @@ button{color:inherit;font-size:17px}
   <aside class="panel">
     <div class="box wide" aria-live="polite">
       <p class="say" id="say">내 차례예요</p>
-      <p class="sub" id="sub">움직일 말을 누르고, 갈 칸을 눌러요.</p>
+      <p class="sub" id="sub">말을 누르고 갈 칸을 누르거나, 손가락으로 끌어다 놓아요.</p>
     </div>
     <div class="box wide">
       <h2 class="lbl">상대 실력</h2>
@@ -204,7 +209,7 @@ button{color:inherit;font-size:17px}
       <div><h3>체크</h3><p>킹이 공격받고 있는 상태예요. 킹을 피하거나, 막거나, 공격하는 말을 잡아야 해요.</p></div>
       <div><h3>체크메이트</h3><p>체크를 어떤 방법으로도 풀 수 없으면 게임 끝! 체크메이트를 한 쪽이 이겨요.</p></div>
       <div><h3>스테일메이트</h3><p>체크는 아닌데 움직일 수 있는 수가 하나도 없으면 비겨요.</p></div>
-      <div><h3>캐슬링</h3><p>킹과 룩이 한 번도 안 움직였고 사이가 비어 있으면, 킹을 룩 쪽으로 두 칸 옮겨요. 룩은 킹 옆으로 넘어와요.</p></div>
+      <div><h3>캐슬링</h3><p>킹과 룩이 한 번도 안 움직였고 사이가 비어 있으면, 킹을 룩 쪽으로 두 칸 옮기고 룩은 킹 옆으로 넘어와요. 여기서는 킹을 누른 뒤 파란 동그라미가 있는 룩을 누르면 돼요. 체크 중이거나, 킹이 지나갈 칸을 상대가 노리고 있으면 할 수 없어요.</p></div>
       <div><h3>앙파상</h3><p>상대 폰이 두 칸 전진해 내 폰 바로 옆에 서면, 바로 다음 차례에 한 칸 뒤 자리로 대각선 이동해 잡을 수 있어요.</p></div>
       <div><h3>프로모션</h3><p>폰이 맨 끝 줄에 닿으면 퀸, 룩, 비숍, 나이트 중 하나로 변신해요.</p></div>
     </div>
@@ -761,7 +766,12 @@ function order() {
 function render() {
   const last = hist[hist.length - 1];
   const chk = pos.inCheck(pos.turn) ? pos.kings[pos.turn] : -1;
-  const tmap = new Map(targets.map(m => [(m >> 7) & 127, m]));
+  const mark = new Map();
+  for (const m of targets) {
+    const to = (m >> 7) & 127, fl = m >>> 17;
+    mark.set(to, ' mv' + (pos.b[to] || (fl & E.F_EP) ? ' cap' : ''));
+    if (fl & E.F_CASTLE) mark.set(rookSq(m), ' mv cas');
+  }
   boardEl.innerHTML = order().map((s, i) => {
     const p = pos.b[s], light = ((s >> 4) + (s & 7)) % 2 === 1;
     let cls = 'sq ' + (light ? 'l' : 'd');
@@ -769,7 +779,7 @@ function render() {
     if (s === sel) cls += ' sel';
     if (s === chk) cls += ' chk';
     if (hint && (s === hint.from || s === hint.to)) cls += ' hint';
-    if (showMoves && tmap.has(s)) cls += ' mv' + (p || ((tmap.get(s) >>> 17) & E.F_EP) ? ' cap' : '');
+    if (showMoves && mark.has(s)) cls += mark.get(s);
     const label = E.sqName(s) + (p ? ' ' + (p & 8 ? '검은색 ' : '흰색 ') + NAMES[p & 7] : ' 빈칸');
     let inner = p ? pieceSVG(p) : '';
     if (i % 8 === 0) inner += `<span class="co r">${(s >> 4) + 1}</span>`;
@@ -821,7 +831,7 @@ function status() {
   if (hint) return say('힌트', hint.text);
   const last = hist[hist.length - 1], sub = last && last.by !== player ? describe(last) : '';
   if (pos.inCheck(player)) say('체크! 킹을 지켜요', sub || '내 킹이 공격받고 있어요.');
-  else say('내 차례예요', sub || (hist.length ? '움직일 말을 누르고, 갈 칸을 눌러요.' : '움직일 말을 누르고, 갈 칸을 눌러요. 흰색이 먼저 시작해요.'));
+  else say('내 차례예요', sub || (hist.length ? '말을 누르고 갈 칸을 누르거나, 손가락으로 끌어다 놓아요.' : '말을 누르고 갈 칸을 누르거나, 손가락으로 끌어다 놓아요. 흰색이 먼저 시작해요.'));
 }
 function counts() {
   const c = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0]];
@@ -907,20 +917,114 @@ function playerMove(u) {
   if (over) return showEnd();
   computerTurn();
 }
-function onSquare(s) {
-  if (over || busy || promoCands || pos.turn !== player) return;
-  if (sel >= 0) {
-    const c = targets.filter(m => ((m >> 7) & 127) === s);
-    if (c.length > 1) return askPromo(c);
-    if (c.length === 1) return playerMove(E.uci(c[0]));
-  }
-  const p = pos.b[s];
-  if (p && (p & 8 ? 1 : 0) === player && sel !== s) {
-    sel = s; targets = pos.legal().filter(m => (m & 127) === s);
-    render(); status();
-    if (!targets.length) say('그 말은 지금 움직일 수 없어요', pos.inCheck(player) ? '체크를 먼저 막아야 해요!' : '다른 말을 골라 보세요.');
-  } else { sel = -1; targets = []; render(); status(); }
+/* 캐슬링: 킹이 갈 칸(g1/c1)을 누르거나, 룩을 눌러도 돼요 */
+function rookSq(m) { const f = m & 127, t = (m >> 7) & 127; return t > f ? f + 3 : f - 4; }
+function movesTo(s) { return targets.filter(m => ((m >> 7) & 127) === s || (((m >>> 17) & E.F_CASTLE) && rookSq(m) === s)); }
+function tryMove(s) {
+  const c = movesTo(s);
+  if (c.length > 1) { askPromo(c); return true; }
+  if (c.length === 1) { playerMove(E.uci(c[0])); return true; }
+  return false;
 }
+function castleWhy(s) {
+  const k = player ? 116 : 4, R = E.R | (player ? E.BLK : 0);
+  if (sel !== k || (pos.b[k] & 7) !== E.K) return '';
+  const short = (s === k + 3 && pos.b[s] === R) || (s === k + 2 && !pos.b[s]);
+  const long = (s === k - 4 && pos.b[s] === R) || (s === k - 2 && !pos.b[s]);
+  if (!short && !long) return '';
+  if (!(pos.castle & (player ? (short ? 4 : 8) : (short ? 1 : 2)))) return '킹이나 그쪽 룩이 한 번이라도 움직였으면 캐슬링할 수 없어요.';
+  if ((short ? [k + 1, k + 2] : [k - 1, k - 2, k - 3]).some(x => pos.b[x])) return '킹과 룩 사이에 다른 말이 있어요. 사이를 먼저 비워야 해요.';
+  if (pos.inCheck(player)) return '체크를 받고 있을 때는 캐슬링할 수 없어요.';
+  return '킹이 지나가거나 도착할 칸을 상대 말이 노리고 있어서 지금은 안 돼요.';
+}
+function select(s) {
+  sel = s; targets = pos.legal().filter(m => (m & 127) === s);
+  render(); status();
+  if (!targets.length) say('그 말은 지금 움직일 수 없어요', pos.inCheck(player) ? '체크를 먼저 막아야 해요!' : '다른 말을 골라 보세요.');
+  else if (targets.some(m => (m >>> 17) & E.F_CASTLE)) say('캐슬링할 수 있어요', '파란 동그라미가 있는 룩을 누르면 킹과 룩이 함께 움직여요.');
+}
+function deselect() { sel = -1; targets = []; render(); status(); }
+/* 칸을 눌렀을 때: 말을 고르면 {again} 을 돌려줘요(끌기 시작 가능) */
+function press(s) {
+  if (promoCands || over) return null;
+  if (busy === 'move' || pos.turn !== player) { say('컴퓨터가 생각하고 있어요', '잠깐만요! 컴퓨터가 두고 나면 내 차례예요.', true); return null; }
+  if (busy) return null;
+  if (sel >= 0 && tryMove(s)) return null;
+  const why = sel >= 0 ? castleWhy(s) : '';
+  const p = pos.b[s];
+  let res = null;
+  if (p && (p & 8 ? 1 : 0) === player) { res = { again: sel === s }; if (sel !== s) select(s); }
+  else deselect();
+  if (why) say('지금은 캐슬링을 할 수 없어요', why);
+  return res;
+}
+
+/* 손가락·마우스·펜 모두 같은 방식: 톡 누르기, 또는 끌어다 놓기 */
+let drag = null, lastDown = 0;
+function squareAt(x, y) {
+  const el = document.elementFromPoint(x, y), b = el && el.closest ? el.closest('.sq') : null;
+  return b && boardEl.contains(b) ? +b.dataset.s : -1;
+}
+function endDrag() {
+  if (!drag) return;
+  if (drag.ghost) drag.ghost.remove();
+  boardEl.querySelectorAll('.lift,.over').forEach(b => b.classList.remove('lift', 'over'));
+  try { boardEl.releasePointerCapture(drag.id); } catch (e) {}
+  drag = null;
+}
+boardEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const b = e.target.closest('.sq'); if (!b) return;
+  e.preventDefault();
+  lastDown = Date.now();
+  if (drag) { endDrag(); render(); }
+  const s = +b.dataset.s, r = press(s);
+  if (!r) return;
+  drag = { s, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, again: r.again, ghost: null, over: -1 };
+  try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved) {
+    if (!targets.length || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+    const b = boardEl.querySelector(`[data-s="${drag.s}"]`); if (!b) return;
+    drag.moved = true; drag.size = b.getBoundingClientRect().width;
+    const g = document.createElement('div');
+    g.className = 'ghost'; g.style.width = g.style.height = drag.size + 'px';
+    g.innerHTML = pieceSVG(pos.b[drag.s]);
+    document.body.appendChild(g); drag.ghost = g; b.classList.add('lift');
+  }
+  drag.ghost.style.transform = `translate(${e.clientX - drag.size / 2}px,${e.clientY - drag.size * 0.75}px) scale(1.15)`;
+  const s = squareAt(e.clientX, e.clientY), o = s >= 0 && movesTo(s).length ? s : -1;
+  if (o !== drag.over) {
+    boardEl.querySelectorAll('.over').forEach(b => b.classList.remove('over'));
+    if (o >= 0) boardEl.querySelector(`[data-s="${o}"]`).classList.add('over');
+    drag.over = o;
+  }
+});
+boardEl.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; endDrag();
+  if (d.moved) {
+    const s = squareAt(e.clientX, e.clientY);
+    if (s >= 0 && s !== d.s) {
+      if (tryMove(s)) return;
+      const why = castleWhy(s);
+      render(); if (why) return say('지금은 캐슬링을 할 수 없어요', why);
+      return status();
+    }
+    render();
+  } else if (d.again) deselect();
+});
+boardEl.addEventListener('pointercancel', () => { if (drag) { endDrag(); render(); } });
+boardEl.addEventListener('contextmenu', e => e.preventDefault());
+/* 키보드(Tab + Enter)로도 둘 수 있게 */
+boardEl.addEventListener('click', e => {
+  if (Date.now() - lastDown < 1000) return;
+  const b = e.target.closest('.sq'); if (!b) return;
+  const r = press(+b.dataset.s);
+  if (r && r.again) deselect();
+});
 function askPromo(c) {
   promoCands = c;
   $('#promo').innerHTML = [5, 4, 3, 2].map(t => `<button type="button" data-t="${t}" aria-label="${NAMES[t]}">${pieceSVG(t | (player ? 8 : 0))}</button>`).join('');
@@ -973,7 +1077,6 @@ function miniBoards() {
 }
 
 /* ---------- 버튼 연결 ---------- */
-boardEl.addEventListener('click', e => { const b = e.target.closest('.sq'); if (b) onSquare(+b.dataset.s); });
 $('#promo').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !promoCands) return;
   const m = promoCands.find(x => ((x >> 14) & 7) === +b.dataset.t);
